@@ -1,3 +1,19 @@
+# landisR.succession.biomass 0.1.0.9013
+
+- ARCH07A2: shared native services and/or boundary coupling updates; see qualification report.
+
+# 0.1.0.9012
+
+- ARCH07A: share ordered Ward traversal / regeneration eligibility; keep model-specific arithmetic, gates and RNG order.
+
+# landisR.succession.biomass 0.1.0.9010
+
+- ARCH0304 candidate: Shared Ward helpers and recruitment policies; explicit strict and kernel serotiny in deferred mode.
+
+# landisR.succession.biomass 0.1.0.9009
+
+- Declare receiver capabilities in the existing version-2 backend. No growth, reproduction, RNG or native kernel changes.
+
 # landisR.succession.biomass 0.1.0.9008
 
 - Read the LANDIS-II Biomass Succession configuration independently of the landscape.

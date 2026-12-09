@@ -37,13 +37,19 @@ bs52_ward531_recruit <- function(features, ecology, ctx, cell_state, state_eco,
     mask <- landisR_establishment_mask(mask, establishment, ctx$ids,
       cell_state, state_eco, species, ecology$sep)
   }
-  strict <- if (deferred) rep(FALSE, length(species)) else
-    seq_along(species) %in% landisR_serotiny_strict_index(ctx$config$species)
+  strict <- seq_along(species) %in% landisR_serotiny_strict_index(ctx$config$species)
   groups <- if (deferred) ctx$ward_v7_groups else ctx$ward531_groups
+  excluded <- establishment$excluded_cells
+  policy <- establishment$arch34_policy
+  if (!is.null(policy)) {
+    excluded <- union(excluded,policy$excluded_cells)
+    if (NROW(pending)) pending <- pending[landisR::landis_recruitment_allowed(policy,pending$cell_id,species[pending$species]),,drop=FALSE]
+  }
   bs52_ward531_draw_cpp(features$mature, cell_state, state_eco, features$shade_class,
     ctx$targets, ctx$nrow, ctx$ncol, ctx$ward531_positions, ctx$ward531_order,
     ecology$sep, ecology$light, ecology$shade_tolerance,
-    groups, strict, mask, match(establishment$excluded_cells, ctx$ids), rng$state, rng$offset,
+    groups, strict, mask, match(excluded, ctx$ids), rng$state, rng$offset,
     deferred, match(pending$cell_id, ctx$ids), as.integer(pending$species),
-    as.logical(pending$serotiny), as.numeric(ctx$config$species$vegetative_probability))
+    as.logical(pending$serotiny), as.numeric(ctx$config$species$vegetative_probability),
+    if(is.null(pending$probability)) rep(1,NROW(pending)) else as.numeric(pending$probability))
 }

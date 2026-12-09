@@ -5,6 +5,22 @@ biomass_step <- function(simulation, end_year) {
   if (deferred && is.null(simulation$ctx$ward_v7_groups))
     simulation$ctx$ward_v7_groups <- bs52_ward531_groups(simulation$ctx$config, native_order = TRUE)
 
+  if (!is.null(simulation$recruitment_policy)) {
+    policy <- landisR::landis_recruitment_policy(simulation,end_year)
+    simulation <- landisR::landis_recruitment_prepare(simulation,end_year,policy)
+    simulation$establishment$arch34_policy <- policy
+  }
+
+  pending <- simulation$pending_regeneration
+  if(deferred && NROW(simulation$pending_serotiny_sources)) {
+    traits <- landisR::landis_normalize_serotiny_traits(simulation$ctx$config$species)
+    arrivals <- landisR::landis_serotiny_arrival(simulation,simulation$pending_serotiny_sources,traits,simulation$ward_variant)
+    if(NROW(arrivals)) {
+      if(NROW(pending)) pending$probability <- 1
+      q <- data.frame(cell_id=as.integer(arrivals$cell_id),species=match(arrivals$species,traits$species),serotiny=TRUE,probability=arrivals$probability)
+      pending <- if(NROW(pending)) rbind(pending,q) else q
+    }
+  }
   checkpoint <-
     .biomass_core$services$checkpoint(
       simulation$year,
@@ -57,10 +73,17 @@ biomass_step <- function(simulation, end_year) {
       establishment = simulation$establishment,
       landis_rng = simulation$landis_rng,
       deferred = deferred,
-      pending_regeneration = simulation$pending_regeneration
+      pending_regeneration = pending
     )
 
-  if (deferred) simulation$pending_regeneration <- NULL
+  if (!is.null(simulation$recruitment_policy)) {
+    simulation$establishment$arch34_policy <- NULL
+    if (!length(simulation$establishment$excluded_cells) && !NROW(simulation$establishment$planting)) simulation$establishment <- NULL
+  }
+  if (deferred) {
+    simulation$pending_regeneration <- NULL
+    simulation$pending_serotiny_sources <- NULL
+  }
   if (!is.null(simulation$establishment$planting)) {
     simulation$establishment$planting <- NULL
     if (!length(simulation$establishment$excluded_cells))

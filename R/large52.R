@@ -1381,6 +1381,9 @@ bs52_large_recruit52 <- function(states, state_eco, cell_state,
     rng_seconds <- 0
   }
 
+  if (!is.null(establishment$arch34_policy))
+    recruit_mask <- landisR::landis_recruitment_filter_mask(recruit_mask, establishment$arch34_policy, ctx$ids, species_names)
+
   invisible(gc(FALSE))
 
   rebuild_start <- proc.time()[["elapsed"]]

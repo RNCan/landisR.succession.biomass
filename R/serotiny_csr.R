@@ -112,6 +112,17 @@ landisR_serotiny_recruit_after_fire <- function (simulation, prefire_sources, st
     excluded <- simulation$establishment$excluded_cells
     if (length(excluded))
         recruited[match(excluded, simulation$ctx$ids), ] <- FALSE
+    if (!is.null(simulation$recruitment_policy)) {
+        policy <- landisR::landis_recruitment_policy(simulation,year)
+        if(length(policy$excluded_cells)) recruited[match(policy$excluded_cells,simulation$ctx$ids),] <- FALSE
+        blocked <- policy$excluded_species
+        if(NROW(blocked)) {
+            ii <- match(blocked$cell_id,simulation$ctx$ids)
+            jj <- match(blocked$species,species$species[active_sero])
+            keep <- !is.na(ii)&!is.na(jj)
+            recruited[cbind(ii[keep],jj[keep])] <- FALSE
+        }
+    }
     pairs <- which(recruited, arr.ind = TRUE)
     if (!nrow(pairs)) {
         return(list(simulation = simulation, source_count = source_count, recruited_cells = 0L, recruited_cohorts = 0L, recruitment = data.frame()))

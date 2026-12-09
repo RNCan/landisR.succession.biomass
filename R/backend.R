@@ -13,6 +13,8 @@ biomass_context <- function(canonical, v7 = FALSE) {
 landis_biomass_backend <- function() {
   list(
     api_version = 2L,
+    receiver = list(version = 1L, model = "biomass52",
+                    capabilities = c("csr.legacy", "fire.regeneration.hooks", "growth")),
     deferred_regeneration = TRUE,
     context = biomass_context,
     step = biomass_step,

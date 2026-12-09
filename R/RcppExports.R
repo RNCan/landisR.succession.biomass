@@ -101,7 +101,7 @@ bs52_v7_distance_order_cpp <- function(distance) {
     .Call(`_landisR_succession_biomass_bs52_v7_distance_order_cpp`, distance)
 }
 
-bs52_ward531_draw_cpp <- function(mature, cell_state, state_eco, shade_class, targets, nrow, ncol, positions, site_order, sep, light, tolerance, groups, strict, mask, excluded, rng_state, rng_offset, deferred, pending_cell, pending_species, pending_serotiny, vegetative_probability) {
-    .Call(`_landisR_succession_biomass_bs52_ward531_draw_cpp`, mature, cell_state, state_eco, shade_class, targets, nrow, ncol, positions, site_order, sep, light, tolerance, groups, strict, mask, excluded, rng_state, rng_offset, deferred, pending_cell, pending_species, pending_serotiny, vegetative_probability)
+bs52_ward531_draw_cpp <- function(mature, cell_state, state_eco, shade_class, targets, nrow, ncol, positions, site_order, sep, light, tolerance, groups, strict, mask, excluded, rng_state, rng_offset, deferred, pending_cell, pending_species, pending_serotiny, vegetative_probability, pending_probability = rep(1, length(pending_cell))) {
+    .Call(`_landisR_succession_biomass_bs52_ward531_draw_cpp`, mature, cell_state, state_eco, shade_class, targets, nrow, ncol, positions, site_order, sep, light, tolerance, groups, strict, mask, excluded, rng_state, rng_offset, deferred, pending_cell, pending_species, pending_serotiny, vegetative_probability, pending_probability)
 }
 

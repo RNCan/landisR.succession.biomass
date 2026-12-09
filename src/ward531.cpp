@@ -1,7 +1,10 @@
+#include <map>
+#include <cmath>
 #include <Rcpp.h>
 #include <landisR/mt19937.hpp>
 #include <landisR/progress.hpp>
 #include <landisR/array_sort.hpp>
+#include <landisR/ward_recruitment.hpp>
 #include <algorithm>
 #include <cstdint>
 #include <numeric>
@@ -11,13 +14,9 @@ using namespace Rcpp;
 
 namespace {
 
-struct Offset {
-  int row, col;
-};
-
 struct NeighborGroup {
   double probability;
-  Offset offsets[4];
+  std::array<landis_recruitment::Offset,4> offsets;
 };
 
 bool is_mature(const LogicalMatrix& mature, const IntegerVector& cell_state,
@@ -49,7 +48,7 @@ List bs52_ward531_draw_cpp(LogicalMatrix mature, IntegerVector cell_state,
                           List groups, LogicalVector strict, IntegerVector mask,
                           IntegerVector excluded, std::string rng_state, double rng_offset,
                           bool deferred, IntegerVector pending_cell, IntegerVector pending_species,
-                          LogicalVector pending_serotiny, NumericVector vegetative_probability) {
+                          LogicalVector pending_serotiny, NumericVector vegetative_probability, NumericVector pending_probability) {
   const int n_sites = cell_state.size(), n_species = mature.ncol();
   if (n_species < 1 || n_species > 30 || mask.size() != n_sites ||
       targets.nrow() != n_sites || targets.ncol() != 2 ||
@@ -94,15 +93,15 @@ List bs52_ward531_draw_cpp(LogicalMatrix mature, IntegerVector cell_state,
       stop("Invalid neighborhood for Ward 5.3.1");
     for (R_xlen_t k = 0; k < dr.size(); ++k) {
       const int r = dr[k], c = dc[k];
-      const bool axis = c == 0;
-      neighborhoods[sp].push_back({probability[k],
-        {{r, c}, {axis ? 0 : -r, axis ? r : c}, {-r, -c}, {axis ? 0 : r, axis ? -r : -c}}});
+      neighborhoods[sp].push_back({probability[k], landis_recruitment::ward_offsets(r,c)});
     }
   }
 
   std::vector<unsigned int> serotiny(deferred ? n_sites : 0, 0);
   std::vector<unsigned int> resprout(deferred ? n_sites : 0, 0);
+  std::map<std::pair<int,int>,double> dispersed_serotiny;
   if (deferred) {
+    if (pending_probability.size()!=pending_cell.size()) stop("Invalid pending probabilities");
     if (pending_cell.size() != pending_species.size() || pending_cell.size() != pending_serotiny.size() ||
         vegetative_probability.size() != n_species)
       stop("Invalid pending regeneration dimensions");
@@ -112,7 +111,10 @@ List bs52_ward531_draw_cpp(LogicalMatrix mature, IntegerVector cell_state,
           pending_serotiny[i] == NA_LOGICAL)
         stop("Invalid pending regeneration signal");
       auto& flags = pending_serotiny[i] ? serotiny : resprout;
+      double p = pending_probability[i];
+      if(!std::isfinite(p)||p<=0||p>1||(!pending_serotiny[i]&&p!=1)) stop("Invalid pending probability");
       flags[cell - 1] |= 1u << (sp - 1);
+      if(p<1) dispersed_serotiny[{cell-1,sp-1}]=p;
     }
   }
   progress.start(0.14, 1, "Ward dispersal & recruitment", n_sites);
@@ -131,6 +133,7 @@ List bs52_ward531_draw_cpp(LogicalMatrix mature, IntegerVector cell_state,
     if (deferred && (serotiny[cell] || resprout[cell])) {
       for (int sp = 0; sp < n_species; ++sp) {
         if (!(serotiny[cell] & (1u << sp))) continue;
+        if(!dispersed_serotiny.empty()) {auto it=dispersed_serotiny.find({cell,sp});if(it!=dispersed_serotiny.end()&&rng.next_double()>=it->second) continue;}
         if (rng.next_double() >= light(tolerance[sp] - 1, shade)) continue;
         if (rng.next_double() < sep(eco, sp)) mask[cell] |= 1 << sp;
       }
@@ -150,15 +153,13 @@ List bs52_ward531_draw_cpp(LogicalMatrix mature, IntegerVector cell_state,
       bool recruited = universal[sp] || mature(state, sp);
       if (!recruited) {
         for (const NeighborGroup& group : neighborhoods[sp]) {
-          for (const Offset& offset : group.offsets) {
-            // A draw is consumed even when the neighbor is outside the grid.
-            if (rng.next_double() >= group.probability) continue;
-            if (is_mature(mature, cell_state, positions, row + offset.row,
-                          col + offset.col, nrow, ncol, sp)) {
-              recruited = true;
-              break;
-            }
-          }
+          recruited = landis_recruitment::visit_ward_group(group.offsets,
+            [&]() { return rng.next_double(); },
+            [&](double u) { return !(u >= group.probability); },
+            [&](const landis_recruitment::Offset& offset) {
+              return is_mature(mature, cell_state, positions, row + offset.first,
+                               col + offset.second, nrow, ncol, sp);
+            });
           if (recruited) break;
         }
       }

@@ -6,3 +6,5 @@ export(landis_biomass_backend)
 export(biomass_succession_read)
 importFrom(landisR, landis_initialize_succession)
 S3method(landis_initialize_succession,landisR_biomass_succession)
+
+export(biomass_succession_build, biomass_succession_extension, biomass_succession_state)
