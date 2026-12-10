@@ -20,7 +20,6 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-24.04]
     env:
-      R_LIBS_USER: ${{ runner.temp }}/landis-library
       _R_CHECK_FORCE_SUGGESTS_: 'true'
     steps:
       - name: Preserve source line endings
@@ -41,6 +40,12 @@ jobs:
         with:
           r-version: 'release'
           use-public-rspm: true
+      - name: Initialize isolated R library
+        shell: pwsh
+        run: |
+          $lib = (Join-Path $env:RUNNER_TEMP 'landis-library').Replace('\', '/')
+          New-Item -ItemType Directory -Force -Path $lib | Out-Null
+          "R_LIBS_USER=$lib" >> $env:GITHUB_ENV
       - name: Linux spatial system dependencies
         if: runner.os == 'Linux'
         shell: bash
