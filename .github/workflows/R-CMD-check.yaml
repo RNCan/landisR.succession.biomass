@@ -1,0 +1,98 @@
+name: R-CMD-check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  R-CMD-check:
+    name: R-CMD-check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    env:
+      R_LIBS_USER: ${{ runner.temp }}/landis-library
+      _R_CHECK_FORCE_SUGGESTS_: 'true'
+    steps:
+      - name: Preserve source line endings
+        shell: bash
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check out qualified landisR
+        uses: actions/checkout@v5
+        with:
+          repository: RNCan/landisR
+          ref: 8f9bad988c2a086fc547c4dd76f44e8c149384f7
+          path: .github/ci-deps/core
+          persist-credentials: false
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: 'release'
+          use-public-rspm: true
+      - name: Linux spatial system dependencies
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgdal-dev libgeos-dev libproj-dev libsqlite3-dev libtbb-dev libudunits2-dev libcurl4-openssl-dev libssl-dev libxml2-dev
+      - name: Install external R dependencies
+        shell: Rscript {0}
+        run: |
+          # Do not resolve landisR packages through CRAN or floating GitHub refs.
+          lib <- Sys.getenv("R_LIBS_USER")
+          dir.create(lib, recursive = TRUE, showWarnings = FALSE)
+          .libPaths(c(lib, .libPaths()))
+          fields <- c("Depends", "Imports", "LinkingTo", "Suggests")
+          packages <- unique(unlist(lapply(c(".", ".github/ci-deps/core"), function(d) {
+            z <- read.dcf(file.path(d, "DESCRIPTION"), fields = fields)
+            x <- paste(z[!is.na(z)], collapse = ",")
+            trimws(sub("[[:space:]]*\\(.*$", "", strsplit(x, ",", fixed = TRUE)[[1L]]))
+          })))
+          packages <- unique(c("rcmdcheck", packages))
+          packages <- packages[nzchar(packages) & packages != "R" &
+                               !grepl("^landisR([.]|$)", packages)]
+          missing <- packages[!vapply(packages, requireNamespace, logical(1), quietly = TRUE)]
+          if (length(missing)) install.packages(missing, lib = lib, dependencies = NA)
+          stopifnot(all(vapply(packages, requireNamespace, logical(1), quietly = TRUE)))
+      - name: Install pinned landisR dependencies
+        shell: Rscript {0}
+        run: |
+          r <- file.path(R.home("bin"), if (.Platform$OS.type == "windows") "R.exe" else "R")
+          for (d in c(".github/ci-deps/core")) {
+            status <- system2(r, c("CMD", "INSTALL", "--clean", shQuote(d)))
+            if (status != 0L) stop("Installation failed: ", d)
+          }
+          stopifnot(as.character(packageVersion("landisR")) == "0.1.0.9024")
+      - name: R CMD check
+        shell: Rscript {0}
+        run: |
+          print(sessionInfo())
+          rcmdcheck::rcmdcheck(
+            args = c("--no-manual"),
+            error_on = "warning",
+            check_dir = file.path(Sys.getenv("RUNNER_TEMP"), "landis-check")
+          )
+      - name: Archive check logs and test output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: R-CMD-check-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/landis-check/**/*.log
+            ${{ runner.temp }}/landis-check/**/*.Rout*
+            ${{ runner.temp }}/landis-check/**/00check.log
+            ${{ runner.temp }}/landis-check/**/_problems/**
+          if-no-files-found: warn
+          retention-days: 30
