@@ -738,10 +738,13 @@ bs52_large_context52 <- function(canonical) {
   )
 }
 
-bs52_large_params52 <- function(ctx, duration) {
+bs52_large_params52 <- function(ctx, duration, start_year=0L) {
   ecoregions <- as.character(sort(unique(ctx$active_eco)))
 
-  lapply(seq_len(duration), function(year) {
+  years <- if(is.null(ctx$config$arch09_spatial)) seq_len(duration) else
+    if(start_year<duration) seq.int(start_year+1L,duration) else integer()
+  out <- vector("list",duration)
+  out[years] <- lapply(years, function(year) {
     values <- lapply(
       ecoregions,
       function(eco) {
@@ -754,6 +757,7 @@ bs52_large_params52 <- function(ctx, duration) {
     )
     setNames(values, ecoregions)
   })
+  out
 }
 
 bs52_large_block_params_by_eco52 <- function(params, block_years,
@@ -914,9 +918,7 @@ bs52_large_ecology_tables52 <- function(config, year, state_eco) {
       )
     }
 
-    threshold <- config$shade[[as.character(eco)]][
-      order(config$shade$shade)
-    ]
+    threshold <- .bs52_shade_thresholds(config,eco)
 
     if (length(threshold) != threshold_count) {
       bs52_large_stop(
@@ -1074,9 +1076,7 @@ bs52_large_state_features52 <- function(states, state_eco, config, year,
       )
     }
 
-    threshold <- config$shade[[as.character(eco)]][
-      order(config$shade$shade)
-    ]
+    threshold <- .bs52_shade_thresholds(config,eco)
 
     current_eco_max <- max(p$max_biomass)
     eco_max[s] <- current_eco_max
@@ -1663,7 +1663,8 @@ bs52_run_large_landscape52 <- function(
   params_start <- proc.time()[["elapsed"]]
   params <- bs52_large_params52(
     ctx,
-    duration
+    duration,
+    if(is.null(resume_checkpoint)) 0L else as.integer(resume_checkpoint$year)
   )
   params_seconds <- bs52_large_elapsed(params_start)
 

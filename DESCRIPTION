@@ -1,7 +1,7 @@
 Package: landisR.succession.biomass
 Type: Package
 Title: LANDIS Living Biomass Succession for landisR
-Version: 0.1.0.9013
+Version: 0.1.0.9014
 Authors@R: person("Yan", "Boulanger", email = "landisR-maintainer@example.invalid", role = c("aut", "cre"))
 Description: Provides living biomass growth, mortality, Ward dispersal, recruitment, initial communities and post-fire regeneration for landisR. Includes LANDIS-II
                   input adapters and the production simulation engine.
@@ -14,6 +14,7 @@ Suggests: terra, testthat (>= 3.0.0)
 Config/testthat/edition: 3
 NeedsCompilation: yes
 Collate: 'biomass52.R' 'explicit_initial52.R' 'spinup52.R' 'fast52.R' 'rcpp52.R' 'simulation52.R' 'ward52.R' 'canonical52.R' 'climate52.R' 'production52.R'
+    'spatial_parameters.R'
                   'read_landis52.R' 'import_landis52.R' 'biomass_succession_read.R' 'large52.R' 'ward531.R' 'establishment.R' 'serotiny_api.R' 'serotiny_csr.R' 'biomass_step.R' 'backend.R' 'biomass_extension.R'
                   'RcppExports.R' 'zzz_package_runtime.R'
 Author: Yan Boulanger [aut, cre]

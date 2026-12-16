@@ -2,6 +2,11 @@
 # Succession 5.2. It is intentionally explicit about unsupported processes.
 
 bs52_dynamic_at <- function(config, year, ecoregion) {
+  if(!is.null(config$arch09_spatial))
+    return(.bs52_spatial_dynamic(config,year,ecoregion))
+  .bs52_dynamic_base_at(config,year,ecoregion)
+}
+.bs52_dynamic_base_at <- function(config, year, ecoregion) {
   d <- config$dynamic[config$dynamic$ecoregion == ecoregion &
                         config$dynamic$year <= year, , drop = FALSE]
   if (!nrow(d)) stop("No dynamic parameters for year ", year,

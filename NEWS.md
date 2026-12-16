@@ -1,3 +1,7 @@
+# 0.1.0.9014
+
+- Add sparse cell/species spatial overrides for SEP, maxANPP and maxAGB in the R boundary adapter; no change to C++ growth kernels.
+
 # landisR.succession.biomass 0.1.0.9013
 
 - ARCH07A2: shared native services and/or boundary coupling updates; see qualification report.

@@ -27,7 +27,7 @@ landisR_serotiny_prefire_sources <- function(simulation,cells) {
     p <- bs52_dynamic_at(config,year,codes[[k]])
     if (!identical(as.character(p$species),sp))
       stop('270F: ordre des especes incompatible avec la reference 259')
-    thresholds[[k]] <- as.numeric(config$shade[[key]][order(config$shade$shade)])
+    thresholds[[k]] <- as.numeric(.bs52_shade_thresholds(config,codes[[k]]))
     if (!length(thresholds[[k]]) || anyNA(thresholds[[k]]))
       stop('270F: seuils de classe d ombre incomplets')
     maxbio[[k]] <- max(p$max_biomass)
@@ -66,7 +66,15 @@ landisR_serotiny_prefire_sources <- function(simulation,cells) {
 # landisR_serotiny_recruit_after_fire est genere AU BUILD, depuis
 # la fonction source 0.1.0.9003 et deux ancres AST strictes.
 
-landisR_serotiny_recruit_after_fire <- function (simulation, prefire_sources, stochastic = TRUE, year = simulation$year)
+landisR_serotiny_recruit_after_fire <- function(simulation,prefire_sources,stochastic=TRUE,year=simulation$year) {
+  if(!NROW(simulation$biomass_spatial_parameters))
+    return(.bs52_serotiny_original(simulation,prefire_sources,stochastic,year))
+  old <- simulation$ctx
+  ans <- .bs52_serotiny_original(.bs52_spatial_prepare(simulation),prefire_sources,stochastic,year)
+  ans$simulation <- .bs52_spatial_restore(ans$simulation,old)
+  ans
+}
+.bs52_serotiny_original <- function (simulation, prefire_sources, stochastic = TRUE, year = simulation$year)
 {
     config <- simulation$ctx$config
     species <- landisR_normalize_serotiny_traits(config$species)

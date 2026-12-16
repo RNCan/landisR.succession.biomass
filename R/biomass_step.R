@@ -1,5 +1,12 @@
 # Apply the scientific timestep to the shared forest. The core advances the clock.
-biomass_step <- function(simulation, end_year) {
+biomass_step <- function(simulation,end_year) {
+  if(!NROW(simulation$biomass_spatial_parameters))
+    return(.biomass_step_original(simulation,end_year))
+  old <- simulation$ctx
+  ans <- .biomass_step_original(.bs52_spatial_prepare(simulation),end_year)
+  .bs52_spatial_restore(ans,old)
+}
+.biomass_step_original <- function(simulation, end_year) {
   timestep <- as.integer(simulation$project$canonical$timestep)
   deferred <- landisR::landis_deferred_regeneration(simulation)
   if (deferred && is.null(simulation$ctx$ward_v7_groups))

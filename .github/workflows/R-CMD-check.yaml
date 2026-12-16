@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: RNCan/landisR
-          ref: 8f9bad988c2a086fc547c4dd76f44e8c149384f7
+          ref: 2c7e035f6065b6e439cb00c4f9482d6bcce389ee
           path: .github/ci-deps/core
           persist-credentials: false
       - uses: r-lib/actions/setup-pandoc@v2
@@ -79,7 +79,7 @@ jobs:
             status <- system2(r, c("CMD", "INSTALL", "--clean", shQuote(d)))
             if (status != 0L) stop("Installation failed: ", d)
           }
-          stopifnot(as.character(packageVersion("landisR")) == "0.1.0.9024")
+          stopifnot(as.character(packageVersion("landisR")) == "0.1.0.9025")
       - name: R CMD check
         shell: Rscript {0}
         run: |
